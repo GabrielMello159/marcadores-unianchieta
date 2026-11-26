@@ -121,7 +121,9 @@ No mundo 3D o usuário fica na origem, com **+X = leste** e **−Z = norte**. Ca
 ├── map_pin.fbx       # modelo 3D do marcador (fornecido na atividade)
 ├── README.md         # esta documentação
 └── docs/
-    ├── Documentacao_RA_Campus_Anchieta.pdf   # esta documentação em PDF
+    ├── Documentacao_RA_Campus_Anchieta.pdf   # documentação detalhada em PDF
+    ├── mapa-pontos.png                       # mapa do campus com os 6 pontos
+    ├── tela-inicial.png                      # tela inicial do app
     └── teste-navegador.jpg                   # captura do teste local
 ```
 
