@@ -6,7 +6,7 @@ O app é markerless: não precisa de QR code nem de imagem impressa. Ele usa o G
 
 Atividade 03 (Realidade Aumentada Markerless), Grupo Anchieta, Prof. Clayton Valdo.
 
-- App: https://ra-campus-anchieta.vercel.app
+- App: https://marcadores-unianchieta.vercel.app
 - Documentação em PDF: [docs/Documentacao_Marcadores_Unianchieta.pdf](docs/Documentacao_Marcadores_Unianchieta.pdf)
 - Integrantes do grupo: (preencher)
 
