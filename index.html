@@ -3,207 +3,237 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>RA Campus Anchieta</title>
+<title>Marcadores Unianchieta</title>
+<link rel="icon" href="data:,">
 <style>
   [hidden] { display: none !important; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
-  video, canvas { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; }
+  video, canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
   #inicio { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
             justify-content: center; gap: 16px; padding: 16px; background: #0b3d91; color: #fff; text-align: center; }
-  #inicio button { font-size: 20px; padding: 14px 28px; border: 0; border-radius: 10px; background: #fbc02d; color: #000; font-weight: 700; }
-  #status { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1; padding: 6px 12px;
-            border-radius: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; }
+  #inicio button { font-size: 20px; padding: 14px 28px; border: 0; border-radius: 10px; background: #fbc02d; color: #000; font-weight: bold; }
+  #aviso { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1; padding: 6px 12px;
+           border-radius: 8px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; }
 </style>
 </head>
 <body>
 <video id="camera" autoplay playsinline muted></video>
 <div id="inicio">
-  <h2>RA Markerless<br>Campus Anchieta</h2>
+  <h2>Marcadores Unianchieta</h2>
   <button id="abrir">Abrir câmera</button>
 </div>
-<div id="status" hidden></div>
+<div id="aviso" hidden></div>
 
 <script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
 </script>
 <script type="module">
 import * as THREE from 'three';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
-// Prédios do mapa + anfiteatro (Campus Prof. Pedro C. Fornari, coordenadas do OpenStreetMap).
-// Todos ficam a mais de 50 m uns dos outros.
-const PONTOS = [
-  { nome: 'Prédio 1',              lat: -23.214412, lon: -46.891535 },
-  { nome: 'Prédio 2',              lat: -23.212863, lon: -46.892935 },
-  { nome: 'Prédio 3',              lat: -23.213953, lon: -46.892904 },
-  { nome: 'Prédio 4',              lat: -23.214494, lon: -46.893442 },
+const predios = [
+  { nome: 'Prédio 1', lat: -23.214412, lon: -46.891535 },
+  { nome: 'Prédio 2', lat: -23.212863, lon: -46.892935 },
+  { nome: 'Prédio 3', lat: -23.213953, lon: -46.892904 },
+  { nome: 'Prédio 4', lat: -23.214494, lon: -46.893442 },
   { nome: 'Prédio Administrativo', lat: -23.213798, lon: -46.892063 },
-  { nome: 'Anfiteatro',            lat: -23.215327, lon: -46.891176 },
+  { nome: 'Anfiteatro', lat: -23.215327, lon: -46.891176 },
 ];
 
+const grau = Math.PI / 180;
 const video = document.getElementById('camera');
-const statusEl = document.getElementById('status');
-const mostrarStatus = (txt) => { statusEl.textContent = txt; statusEl.hidden = !txt; };
+const aviso = document.getElementById('aviso');
 
-// ---------- Cena 3D transparente sobre o vídeo da câmera ----------
+function mostrarAviso(texto) {
+  aviso.textContent = texto;
+  aviso.hidden = texto === '';
+}
+
 const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 100000);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
-const sol = new THREE.DirectionalLight(0xffffff, 2);
-sol.position.set(1, 2, 1);
-scene.add(sol);
+const cena = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100000);
+cena.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2));
+const luz = new THREE.DirectionalLight(0xffffff, 2);
+luz.position.set(1, 2, 1);
+cena.add(luz);
 
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// ---------- Marcador (map_pin.fbx) + nome logo acima ----------
-function criarRotulo(texto) {
-  const c = document.createElement('canvas');
-  const ctx = c.getContext('2d');
-  ctx.font = 'bold 56px system-ui, sans-serif';
-  c.width = Math.ceil(ctx.measureText(texto).width) + 48;
-  c.height = 88;
-  ctx.font = 'bold 56px system-ui, sans-serif';
-  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-  ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(0, 0, c.width, c.height, 20); else ctx.rect(0, 0, c.width, c.height);
-  ctx.fill();
+function criarNome(texto) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.font = 'bold 56px sans-serif';
+  canvas.width = Math.ceil(ctx.measureText(texto).width) + 48;
+  canvas.height = 88;
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = 'bold 56px sans-serif';
   ctx.fillStyle = '#fff';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(texto, c.width / 2, c.height / 2 + 2);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
-  const altura = 0.35;
-  sprite.scale.set(altura * c.width / c.height, altura, 1);
-  sprite.position.y = 1.35;
-  sprite.renderOrder = 1;
-  return sprite;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(texto, canvas.width / 2, canvas.height / 2);
+
+  const textura = new THREE.CanvasTexture(canvas);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  const nome = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura, depthTest: false }));
+  nome.scale.set(0.35 * canvas.width / canvas.height, 0.35, 1);
+  nome.position.y = 1.35;
+  nome.renderOrder = 1;
+  return nome;
 }
 
 const marcadores = [];
 let ultimaPosicao = null;
 
-new FBXLoader().load('map_pin.fbx', (modelo) => {
-  // normaliza o modelo: 1 unidade de altura, ponta no chão (y = 0), centralizado
-  const caixa = new THREE.Box3().setFromObject(modelo);
-  modelo.scale.multiplyScalar(1 / caixa.getSize(new THREE.Vector3()).y);
-  caixa.setFromObject(modelo);
+new FBXLoader().load('map_pin.fbx', (pino) => {
+  const caixa = new THREE.Box3().setFromObject(pino);
+  pino.scale.multiplyScalar(1 / (caixa.max.y - caixa.min.y));
+
+  caixa.setFromObject(pino);
   const centro = caixa.getCenter(new THREE.Vector3());
-  modelo.position.x -= centro.x;
-  modelo.position.z -= centro.z;
-  modelo.position.y -= caixa.min.y;
+  pino.position.x -= centro.x;
+  pino.position.y -= caixa.min.y;
+  pino.position.z -= centro.z;
 
-  for (const p of PONTOS) {
-    const grupo = new THREE.Group();
-    grupo.add(modelo.clone());
-    grupo.add(criarRotulo(p.nome));
-    grupo.visible = false;
-    scene.add(grupo);
-    marcadores.push({ ...p, grupo });
+  for (const predio of predios) {
+    const marcador = new THREE.Group();
+    marcador.add(pino.clone());
+    marcador.add(criarNome(predio.nome));
+    marcador.visible = false;
+    cena.add(marcador);
+    marcadores.push({ ...predio, marcador });
   }
-  if (ultimaPosicao) atualizarPosicoes(...ultimaPosicao);
+
+  if (ultimaPosicao) {
+    posicionarMarcadores(ultimaPosicao.lat, ultimaPosicao.lon);
+  }
 });
 
-// ---------- GPS: posiciona cada marcador na direção/distância real ----------
-// Mundo: +X = leste, -Z = norte, origem = usuário.
-function atualizarPosicoes(lat, lon) {
-  ultimaPosicao = [lat, lon];
-  const R = 6371000;
+function posicionarMarcadores(lat, lon) {
+  ultimaPosicao = { lat, lon };
+  const raioDaTerra = 6371000;
+
   for (const m of marcadores) {
-    const norte = (m.lat - lat) * Math.PI / 180 * R;
-    const leste = (m.lon - lon) * Math.PI / 180 * R * Math.cos(lat * Math.PI / 180);
-    const dist = Math.hypot(leste, norte);
-    const escala = Math.max(dist / 8, 1);          // mantém o marcador visível mesmo de longe
-    m.grupo.position.set(leste, -1.5, -norte);
-    m.grupo.scale.setScalar(escala);
-    m.grupo.rotation.y = Math.atan2(-leste, norte); // vira o marcador para o usuário
-    m.grupo.visible = true;
+    const norte = (m.lat - lat) * grau * raioDaTerra;
+    const leste = (m.lon - lon) * grau * raioDaTerra * Math.cos(lat * grau);
+    const distancia = Math.hypot(norte, leste);
+
+    m.marcador.position.set(leste, -1.5, -norte);
+    m.marcador.scale.setScalar(Math.max(distancia / 8, 1));
+    m.marcador.rotation.y = Math.atan2(-leste, norte);
+    m.marcador.visible = true;
   }
 }
 
-// ---------- Bússola / giroscópio -> orientação da câmera ----------
-const orient = { alpha: 0, beta: 90, gamma: 0 };
-let usandoAbsoluto = false;
-let ajusteIOS = null; // diferença entre o alpha relativo do iOS e o norte
+const orientacao = { alpha: 0, beta: 90, gamma: 0 };
+let temNorteDoSistema = false;
+let correcaoIphone = null;
 
-function rumoCamera(alpha, beta, gamma) {
-  const r = Math.PI / 180, x = beta * r, y = gamma * r, z = alpha * r;
-  const vx = -Math.cos(z) * Math.sin(y) - Math.sin(z) * Math.sin(x) * Math.cos(y);
-  const vy = -Math.sin(z) * Math.sin(y) + Math.cos(z) * Math.sin(x) * Math.cos(y);
-  return { rumo: (Math.atan2(vx, vy) * 180 / Math.PI + 360) % 360, forca: Math.hypot(vx, vy) };
+function diferencaEntreAngulos(a, b) {
+  return ((a - b) % 360 + 540) % 360 - 180;
 }
 
-addEventListener('deviceorientationabsolute', (e) => {
+function rumoDaCamera(alpha, beta, gamma) {
+  const a = alpha * grau;
+  const b = beta * grau;
+  const g = gamma * grau;
+  const x = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g);
+  const y = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
+  return {
+    rumo: (Math.atan2(x, y) / grau + 360) % 360,
+    celularEmPe: Math.hypot(x, y) > 0.5,
+  };
+}
+
+window.addEventListener('deviceorientationabsolute', (e) => {
   if (e.alpha == null) return;
-  usandoAbsoluto = true;
-  Object.assign(orient, { alpha: e.alpha, beta: e.beta, gamma: e.gamma });
+  temNorteDoSistema = true;
+  orientacao.alpha = e.alpha;
+  orientacao.beta = e.beta;
+  orientacao.gamma = e.gamma;
 });
 
-addEventListener('deviceorientation', (e) => {
-  if (usandoAbsoluto || e.alpha == null) return;
+window.addEventListener('deviceorientation', (e) => {
+  if (temNorteDoSistema || e.alpha == null) return;
   let alpha = e.alpha;
-  if (e.webkitCompassHeading != null) {            // iOS
-    const { rumo, forca } = rumoCamera(e.alpha, e.beta, e.gamma);
-    if (forca > 0.5) {
-      const d = ((rumo - e.webkitCompassHeading) % 360 + 540) % 360 - 180;
-      ajusteIOS = ajusteIOS == null ? d : ajusteIOS + ((d - ajusteIOS + 540) % 360 - 180) * 0.1;
+
+  if (typeof e.webkitCompassHeading === 'number') {
+    const leitura = rumoDaCamera(e.alpha, e.beta, e.gamma);
+    if (leitura.celularEmPe) {
+      const erro = diferencaEntreAngulos(leitura.rumo, e.webkitCompassHeading);
+      if (correcaoIphone === null) {
+        correcaoIphone = erro;
+      } else {
+        correcaoIphone += diferencaEntreAngulos(erro, correcaoIphone) * 0.1;
+      }
     }
-    alpha += ajusteIOS ?? 0;
+    alpha += correcaoIphone || 0;
   } else if (!e.absolute) {
     return;
   }
-  Object.assign(orient, { alpha, beta: e.beta, gamma: e.gamma });
+
+  orientacao.alpha = alpha;
+  orientacao.beta = e.beta;
+  orientacao.gamma = e.gamma;
 });
 
 const eixoZ = new THREE.Vector3(0, 0, 1);
-const euler = new THREE.Euler();
-const qTela = new THREE.Quaternion();
-const qAjuste = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
-const qAlvo = new THREE.Quaternion();
+const deitarCamera = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+const giroDaTela = new THREE.Quaternion();
+const angulos = new THREE.Euler();
+const destino = new THREE.Quaternion();
 
-function orientacaoTela() {
-  return (screen.orientation ? screen.orientation.angle : window.orientation || 0) * Math.PI / 180;
+function anguloDaTela() {
+  if (screen.orientation) return screen.orientation.angle;
+  return window.orientation || 0;
 }
 
 renderer.setAnimationLoop(() => {
-  const r = Math.PI / 180;
-  euler.set(orient.beta * r, orient.alpha * r, -orient.gamma * r, 'YXZ');
-  qAlvo.setFromEuler(euler).multiply(qAjuste).multiply(qTela.setFromAxisAngle(eixoZ, -orientacaoTela()));
-  camera.quaternion.slerp(qAlvo, 0.25);
-  renderer.render(scene, camera);
+  angulos.set(orientacao.beta * grau, orientacao.alpha * grau, -orientacao.gamma * grau, 'YXZ');
+  giroDaTela.setFromAxisAngle(eixoZ, -anguloDaTela() * grau);
+  destino.setFromEuler(angulos).multiply(deitarCamera).multiply(giroDaTela);
+  camera.quaternion.slerp(destino, 0.25);
+  renderer.render(cena, camera);
 });
 
-// ---------- Botão: abre câmera, sensores e GPS ----------
 document.getElementById('abrir').addEventListener('click', async () => {
   try {
-    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+    if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) {
       await DeviceOrientationEvent.requestPermission();
     }
     video.srcObject = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } }, audio: false,
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false,
     });
-  } catch (err) {
-    mostrarStatus('Permita o acesso à câmera para usar o app.');
+  } catch {
+    mostrarAviso('Permita o acesso à câmera para usar o app.');
     return;
   }
+
   document.getElementById('inicio').hidden = true;
-  mostrarStatus('Aguardando GPS…');
+  mostrarAviso('Aguardando GPS…');
+
   navigator.geolocation.watchPosition(
-    (pos) => { atualizarPosicoes(pos.coords.latitude, pos.coords.longitude); mostrarStatus(''); },
-    () => mostrarStatus('Ative a localização (GPS) para ver os prédios.'),
-    { enableHighAccuracy: true, maximumAge: 0 },
+    (posicao) => {
+      posicionarMarcadores(posicao.coords.latitude, posicao.coords.longitude);
+      mostrarAviso('');
+    },
+    () => mostrarAviso('Ative a localização (GPS) para ver os prédios.'),
+    { enableHighAccuracy: true, maximumAge: 0 }
   );
 });
 </script>

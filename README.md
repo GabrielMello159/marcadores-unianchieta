@@ -1,209 +1,90 @@
-# RA Campus Anchieta — Realidade Aumentada Markerless
+# Marcadores Unianchieta
 
-Web app de **Realidade Aumentada markerless** (baseada em GPS e bússola) que abre a câmera do celular e mostra, sobre a imagem real, um marcador 3D (`map_pin.fbx`) na localização de cada prédio do **Campus Prof. Pedro C. Fornari** (Grupo Anchieta, Jundiaí‑SP), com o **nome do prédio logo acima** do marcador.
+App de realidade aumentada para o Campus Prof. Pedro C. Fornari, do Grupo Anchieta, em Jundiaí. Você abre o app no celular, aponta a câmera para o campus e vê um marcador vermelho em cima de cada prédio, com o nome do prédio logo acima.
 
-Atividade 03 – Realidade Aumentada Markerless · Grupo Anchieta · Prof. Clayton Valdo
+O app é markerless: não precisa de QR code nem de imagem impressa. Ele usa o GPS para saber onde você está e a bússola para saber para onde o celular aponta.
 
-| | |
-|---|---|
-| **App online** | https://ra-campus-anchieta.vercel.app |
-| **Código-fonte** | https://github.com/GabrielMello159/ra-campus-anchieta |
-| **Documentação em PDF** | [`docs/Documentacao_RA_Campus_Anchieta.pdf`](docs/Documentacao_RA_Campus_Anchieta.pdf) |
-| **Integrantes do grupo** | _(preencher)_ |
+Atividade 03 (Realidade Aumentada Markerless), Grupo Anchieta, Prof. Clayton Valdo.
 
----
+- App: https://ra-campus-anchieta.vercel.app
+- Documentação em PDF: [docs/Documentacao_Marcadores_Unianchieta.pdf](docs/Documentacao_Marcadores_Unianchieta.pdf)
+- Integrantes do grupo: (preencher)
 
-## Sumário
+## Como usar
 
-1. [Requisitos da atividade](#1-requisitos-da-atividade)
-2. [Como usar](#2-como-usar)
-3. [Pontos mapeados](#3-pontos-mapeados)
-4. [Como funciona](#4-como-funciona)
-5. [Estrutura do projeto](#5-estrutura-do-projeto)
-6. [Tecnologias](#6-tecnologias)
-7. [Rodar localmente](#7-rodar-localmente)
-8. [Publicação (deploy)](#8-publicação-deploy)
-9. [Alterar ou adicionar pontos](#9-alterar-ou-adicionar-pontos)
-10. [Testes realizados](#10-testes-realizados)
-11. [Limitações conhecidas](#11-limitações-conhecidas)
-12. [Créditos](#12-créditos)
+1. Abra o link no celular. Funciona no Chrome (Android) e no Safari (iPhone).
+2. Toque em "Abrir câmera" e aceite as permissões de câmera e localização. No iPhone aparece também o pedido de "movimento e orientação", que libera a bússola.
+3. Espere o aviso "Aguardando GPS…" sumir, segure o celular em pé e vá girando devagar.
 
----
+Funciona melhor ao ar livre. Se os marcadores parecerem fora do lugar, faça um "8" no ar com o celular para calibrar a bússola. Longe do campus os marcadores aparecem todos juntos, na direção em que o campus fica, então dá para testar de casa.
 
-## 1. Requisitos da atividade
+## Prédios
 
-| Requisito (enunciado) | Como o app atende |
-|---|---|
-| **A.** App com RA *markerless* que mostra a localização do prédio com o marcador e o nome do prédio logo acima | Não usa marcador impresso (QR/imagem): a posição vem do **GPS** e a direção da **bússola/giroscópio** do celular. O modelo `map_pin.fbx` é desenhado na direção real de cada prédio, com um rótulo com o nome logo acima do pino. |
-| **B.** Mapear os prédios do mapa + anfiteatro, com distância de pelo menos 50 m | 6 pontos: Prédio 1, Prédio 2, Prédio 3, Prédio 4, Prédio Administrativo e Anfiteatro. O par de pontos mais próximo (Prédio 3 ↔ Prédio 4) está a **81 m**. |
-| **C.c** Projeto completo compartilhado na nuvem | App publicado na Vercel e código + documentação neste repositório do GitHub. |
+São os prédios do mapa da atividade mais o anfiteatro. As coordenadas vieram do [OpenStreetMap](https://www.openstreetmap.org/way/326572858), e os dois pontos mais próximos (Prédio 3 e Prédio 4) estão a 81 m um do outro, acima dos 50 m pedidos.
 
-## 2. Como usar
+| Prédio | Latitude | Longitude |
+|---|---|---|
+| Prédio 1 | -23.214412 | -46.891535 |
+| Prédio 2 | -23.212863 | -46.892935 |
+| Prédio 3 | -23.213953 | -46.892904 |
+| Prédio 4 | -23.214494 | -46.893442 |
+| Prédio Administrativo | -23.213798 | -46.892063 |
+| Anfiteatro | -23.215327 | -46.891176 |
 
-1. No celular, abra **https://ra-campus-anchieta.vercel.app** (Chrome no Android ou Safari no iPhone).
-2. Toque em **Abrir câmera**.
-3. Permita o acesso à **câmera**, à **localização** e, no iPhone, a **movimento e orientação**.
-4. Segure o celular em pé e gire ao redor: os marcadores aparecem na direção de cada prédio, com o nome em cima.
+A biblioteca e as cantinas ficaram de fora porque estão coladas em outros prédios, a menos de 50 m deles.
 
-Dicas:
+![Mapa do campus com os seis pontos](docs/mapa-pontos.png)
 
-- Use ao ar livre para o GPS ficar preciso.
-- Se os marcadores parecerem “tortos”, calibre a bússola movendo o celular em forma de 8 e afaste‑se de estruturas metálicas.
-- Fora do campus o app também funciona: os marcadores aparecem todos juntos, na direção do campus.
+## Como funciona
 
-## 3. Pontos mapeados
+A tela tem duas camadas: no fundo, a imagem da câmera traseira; por cima, uma camada 3D transparente feita com [three.js](https://threejs.org/), onde ficam os marcadores.
 
-Coordenadas do centro de cada prédio, obtidas do [OpenStreetMap](https://www.openstreetmap.org/way/326572858) (campus “Anchieta Carreiras Campus Professor Pedro C. Fornari”, Av. Odila Azalin, Jundiaí‑SP).
+Com a posição do GPS, o app calcula quantos metros cada prédio está ao norte e a leste de você e coloca o marcador ali. O marcador cresce junto com a distância, para que os prédios mais longe não virem um pontinho. A bússola e o giroscópio giram a câmera 3D junto com o celular, e assim os marcadores ficam parados em cima dos prédios.
 
-| Ponto | Latitude | Longitude | Ponto mais próximo | Distância |
-|---|---|---|---|---|
-| Prédio 1 | -23.214412 | -46.891535 | Prédio Administrativo | 87 m |
-| Prédio 2 | -23.212863 | -46.892935 | Prédio 3 | 121 m |
-| Prédio 3 | -23.213953 | -46.892904 | Prédio 4 | 81 m |
-| Prédio 4 | -23.214494 | -46.893442 | Prédio 3 | 81 m |
-| Prédio Administrativo | -23.213798 | -46.892063 | Prédio 1 | 87 m |
-| Anfiteatro | -23.215327 | -46.891176 | Prédio 1 | 108 m |
+O marcador é o modelo `map_pin.fbx` que veio com a atividade. O nome fica logo acima dele e sempre virado para quem está olhando.
 
-Biblioteca e cantinas não entram: o enunciado pede os prédios e o anfiteatro, e a biblioteca fica a menos de 50 m do Prédio 2.
-
-## 4. Como funciona
-
-### 4.1 Visão geral
+## Arquivos
 
 ```
- Câmera traseira (getUserMedia) ──► <video> em tela cheia (fundo)
-                                                   ▲
-                                                   │ canvas transparente por cima
- GPS (watchPosition) ──► posição do usuário ──► leste/norte de cada prédio ──► posição dos marcadores
- Bússola + giroscópio (deviceorientation) ──► orientação da câmera virtual ─┐
-                                                                           ▼
-                               three.js desenha map_pin.fbx + nome de cada prédio
+index.html       o app inteiro
+map_pin.fbx      o marcador 3D
+README.md        este arquivo
+docs/            documentação em PDF e imagens
 ```
 
-O app inteiro roda no navegador. Não há servidor, banco de dados ou etapa de build.
+Os prédios ficam na lista `predios`, no começo do script do `index.html`. Para incluir outro, basta acrescentar uma linha no mesmo formato, com o nome, a latitude e a longitude:
 
-### 4.2 Câmera
-
-Ao tocar em **Abrir câmera**, o app chama `navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })` e coloca o vídeo da câmera traseira em um `<video>` de tela cheia. A cena 3D é desenhada em um `<canvas>` transparente sobre o vídeo.
-
-### 4.3 GPS → coordenadas locais
-
-`navigator.geolocation.watchPosition` (alta precisão) entrega a posição do usuário sempre que ela muda. Para cada prédio, a diferença de latitude/longitude é convertida em metros:
-
-```
-norte = Δlatitude  · π/180 · R
-leste = Δlongitude · π/180 · R · cos(latitude)      (R = 6.371.000 m)
+```js
+const predios = [
+  { nome: 'Prédio 1', lat: -23.214412, lon: -46.891535 },
+  { nome: 'Prédio 2', lat: -23.212863, lon: -46.892935 },
+  { nome: 'Prédio 3', lat: -23.213953, lon: -46.892904 },
+  { nome: 'Prédio 4', lat: -23.214494, lon: -46.893442 },
+  { nome: 'Prédio Administrativo', lat: -23.213798, lon: -46.892063 },
+  { nome: 'Anfiteatro', lat: -23.215327, lon: -46.891176 },
+];
 ```
 
-No mundo 3D o usuário fica na origem, com **+X = leste** e **−Z = norte**. Cada marcador é posicionado em `(leste, −1,5, −norte)` (1,5 m abaixo dos olhos, ou seja, no chão).
+## Rodar no computador
 
-### 4.4 Tamanho e direção do marcador
-
-- **Escala** = `max(distância / 8, 1)`: perto, o pino tem 1 m de altura; longe, ele cresce na mesma proporção da distância, mantendo sempre o mesmo tamanho aparente na tela (≈ 7°). Assim, prédios a centenas de metros continuam visíveis.
-- **Rotação**: `rotação Y = atan2(−leste, norte)`, para o pino ficar sempre de frente para o usuário.
-
-### 4.5 Orientação (bússola e giroscópio)
-
-- **Android**: evento `deviceorientationabsolute`, cujo ângulo `alpha` já é relativo ao norte.
-- **iPhone**: evento `deviceorientation` + `webkitCompassHeading`. O app calcula o rumo da câmera a partir de `alpha/beta/gamma` e compara com o rumo da bússola; a diferença (suavizada) corrige o `alpha` para ficar relativo ao norte. No iPhone a permissão é pedida com `DeviceOrientationEvent.requestPermission()` no toque do botão.
-- Os ângulos `alpha/beta/gamma` viram um *quaternion* (mesma conversão do `DeviceOrientationControls` do three.js), ajustado pela rotação da tela. A câmera virtual gira suavemente até ele (`slerp` de 25% por quadro) para reduzir tremidas.
-
-### 4.6 Modelo 3D e rótulo
-
-- O `map_pin.fbx` é carregado com o `FBXLoader` do three.js e **normalizado**: 1 unidade de altura, ponta em `y = 0` e centralizado. Depois é clonado para cada ponto.
-- O nome do prédio é um `Sprite` com textura gerada em `<canvas>` (texto branco sobre fundo escuro), posicionado logo acima do pino e sempre desenhado por cima (`depthTest: false`).
-
-## 5. Estrutura do projeto
-
-```
-.
-├── index.html        # o app inteiro: HTML + CSS + JavaScript
-├── map_pin.fbx       # modelo 3D do marcador (fornecido na atividade)
-├── README.md         # esta documentação
-└── docs/
-    ├── Documentacao_RA_Campus_Anchieta.pdf   # documentação do projeto em PDF
-    ├── mapa-pontos.png                       # mapa do campus com os 6 pontos
-    ├── tela-inicial.png                      # tela inicial do app
-    └── teste-navegador.jpg                   # captura do teste local
-```
-
-Seções do `index.html`, na ordem em que aparecem:
-
-| Seção | O que faz |
-|---|---|
-| `<style>` | Vídeo e canvas em tela cheia, tela inicial e linha de status |
-| `#inicio` | Tela inicial com o botão **Abrir câmera** |
-| `importmap` | Carrega o three.js 0.160.0 e o `FBXLoader` do jsDelivr |
-| `PONTOS` | Lista com nome, latitude e longitude de cada prédio |
-| Cena 3D | `WebGLRenderer` transparente, câmera de 65°, luzes |
-| `criarRotulo()` | Gera o rótulo com o nome do prédio |
-| `FBXLoader().load()` | Carrega e normaliza o `map_pin.fbx` e cria um marcador por ponto |
-| `atualizarPosicoes()` | Converte GPS em leste/norte e posiciona, escala e gira cada marcador |
-| Eventos de orientação | Lê bússola/giroscópio (Android e iPhone) |
-| `setAnimationLoop` | A cada quadro, aplica a orientação à câmera e desenha a cena |
-| Botão **Abrir câmera** | Pede as permissões, liga a câmera e inicia o GPS |
-
-## 6. Tecnologias
-
-- **HTML5, CSS e JavaScript** (módulos ES), sem framework e sem build
-- **[three.js](https://threejs.org/) 0.160.0** (via jsDelivr) e seu **FBXLoader**
-- APIs do navegador: **MediaDevices.getUserMedia** (câmera), **Geolocation** (GPS), **DeviceOrientation** (bússola/giroscópio)
-- **Vercel** para hospedagem estática com HTTPS (obrigatório para câmera, GPS e sensores)
-- **OpenStreetMap** como fonte das coordenadas
-
-## 7. Rodar localmente
-
-Na pasta do projeto:
+O app precisa ser aberto por um servidor, porque o navegador não carrega o arquivo FBX direto do disco. Com Python instalado, rode na pasta do projeto:
 
 ```bash
 python -m http.server 5173
 ```
 
-Abra http://localhost:5173. No computador não há bússola, então a câmera virtual fica olhando para o norte. Para testar de verdade é preciso um celular e HTTPS, que é o que a Vercel fornece.
+e abra http://localhost:5173. No computador não tem bússola, então a câmera fica olhando para o norte.
 
-## 8. Publicação (deploy)
+## Publicação
 
-O app é um site estático publicado na Vercel:
+O site está na Vercel, ligado a este repositório. Qualquer alteração enviada para o branch `main` publica uma nova versão sozinha. A Vercel também dá o endereço com HTTPS, sem o qual o navegador não libera câmera nem localização.
 
-```bash
-npx vercel deploy --prod
-```
+## Teste
 
-URL de produção: https://ra-campus-anchieta.vercel.app
+Testamos no navegador do computador simulando a câmera, o GPS perto do Anfiteatro e a bússola virada para noroeste. Os marcadores apareceram na direção certa, com o Prédio 4 à esquerda, o Prédio 3 no meio e o Prédio 1 à direita. O teste no campus de verdade está no vídeo do grupo.
 
-## 9. Alterar ou adicionar pontos
+![Teste no computador com câmera e GPS simulados](docs/teste-navegador.jpg)
 
-Edite a lista `PONTOS` no início do script em `index.html`:
+## Créditos
 
-```js
-const PONTOS = [
-  { nome: 'Prédio 1', lat: -23.214412, lon: -46.891535 },
-  // ...
-];
-```
-
-Cada item vira um marcador com o nome acima. Mantenha pelo menos 50 m entre os pontos.
-
-## 10. Testes realizados
-
-Teste no navegador do computador, com câmera e GPS simulados: usuário posicionado perto do Anfiteatro e celular virado para noroeste. Os marcadores aparecem na direção correta de cada prédio (Prédio 4 à esquerda, Prédio 3 ao centro, Prédio 1 e Administrativo à direita), virados para o usuário e com o nome acima.
-
-![Teste no navegador com câmera e GPS simulados](docs/teste-navegador.jpg)
-
-O teste em campo (filmagem dos pontos sendo localizados) é o vídeo MP4 entregue pelo grupo.
-
-## 11. Limitações conhecidas
-
-- **Precisão do GPS**: normalmente 5–15 m ao ar livre; pior perto de prédios altos.
-- **Bússola**: pode errar de 10° a 20° se não estiver calibrada ou perto de metal/eletrônicos.
-- **iPhone**: o alinhamento depende do `webkitCompassHeading` e pode ficar levemente deslocado em relação ao Android.
-- **Campo de visão fixo** (65°): em celulares com câmera muito diferente, os marcadores podem “deslizar” um pouco ao girar.
-- **Altitude ignorada**: todos os marcadores ficam no nível do chão.
-- Prédios na mesma direção (por exemplo, Prédio 1, Administrativo e Prédio 2 vistos do Anfiteatro) aparecem sobrepostos, com o mais próximo na frente.
-
-## 12. Créditos
-
-- Atividade 03 – Realidade Aumentada Markerless — Grupo Anchieta, Prof. Clayton Valdo
-- Modelo `map_pin.fbx` fornecido com a atividade
-- Dados de mapa © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright) (licença ODbL)
-- [three.js](https://threejs.org/) (licença MIT)
+Modelo `map_pin.fbx` fornecido com a atividade. Mapa e coordenadas © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright). Biblioteca 3D [three.js](https://threejs.org/).
